@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mata Api — Penjaga Krakatau</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #0c1420; overflow: hidden; }
+  #stage { position: fixed; inset: 0; }
+  #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #touch { position: absolute; inset: 0; display: none; pointer-events: none;
+    font-family: system-ui, sans-serif; }
+  #touch.on { display: block; }
+  #touch button { pointer-events: auto; position: absolute; border: 1px solid rgba(220,232,240,0.28);
+    background: rgba(10,18,28,0.38); color: #e9f1f5; border-radius: 12px;
+    font-size: 19px; width: 56px; height: 56px; touch-action: none; user-select: none;
+    -webkit-user-select: none; }
+  #touch button:active { background: rgba(255,196,77,0.45); }
+  #touch .small { width: 48px; height: 40px; font-size: 11.5px; letter-spacing: 1px; }
+  #tBankL { left: 14px; bottom: 16px; } #tBankR { left: 78px; bottom: 16px; }
+  #tPitchU { right: 78px; bottom: 16px; } #tPitchD { right: 14px; bottom: 16px; }
+  #tThrU { right: 78px; bottom: 80px; } #tThrD { right: 14px; bottom: 80px; }
+  #tDrop { right: 142px; bottom: 16px; width: 56px; height: 56px; font-size: 11px; letter-spacing: 1px; }
+  #tCam { left: 10px; top: 84px; } #tPause { left: 64px; top: 84px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <canvas id="hud"></canvas>
+  <div id="touch">
+    <button id="tBankL" aria-label="bank left">◀</button>
+    <button id="tBankR" aria-label="bank right">▶</button>
+    <button id="tPitchU" aria-label="pitch up">▲</button>
+    <button id="tPitchD" aria-label="pitch down">▼</button>
+    <button id="tThrU" class="small" aria-label="throttle up">THR +</button>
+    <button id="tThrD" class="small" aria-label="throttle down">THR −</button>
+    <button id="tDrop" aria-label="drop sensor">DROP</button>
+    <button id="tCam" class="small" aria-label="camera">CAM</button>
+    <button id="tPause" class="small" aria-label="pause">❚❚</button>
+  </div>
+</div>
+<script src="vendor/three.min.js"></script>
+<script src="js/props.js"></script>
+<script src="js/vegetation.js"></script>
+<script src="js/world.js"></script>
+<script src="js/aircraft.js"></script>
+<script src="js/flight.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
