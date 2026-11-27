@@ -258,30 +258,115 @@ function buildWorld(scene) {
   foamRing(N1.x, N1.z, N1.r - 10, N1.r + 100);
   foamRing(N2.x, N2.z, N2.r - 10, N2.r + 90);
 
-  // --- lava lake: a textured disc — white-hot core, orange body, dark
-  // crust plates — big enough to read from survey height, with glowing
-  // cracks hugging the bowl up to the rim and a heat halo above it.
+  // --- lava lake, drawn the way a real lava lake looks: a dark crust
+  // of polygonal plates, and the fire in the cracks BETWEEN them. (The
+  // first version — a smooth gradient disc with dark ellipses on top —
+  // read as a pepperoni pizza; this inverts it: crust first, glow in
+  // the gaps, one off-centre molten pool where the crust breaks up.)
   const lavaCanvas = document.createElement('canvas');
-  lavaCanvas.width = lavaCanvas.height = 256;
+  lavaCanvas.width = lavaCanvas.height = 512;
   {
     const g = lavaCanvas.getContext('2d');
-    const grad = g.createRadialGradient(128, 128, 8, 128, 128, 128);
-    grad.addColorStop(0, '#fff3b0');
-    grad.addColorStop(0.35, '#ffb03a');
-    grad.addColorStop(0.62, '#ff6a1a');
-    grad.addColorStop(0.85, '#c22e08');
+    const R = Math.random;
+    // molten base: the bright pool sits off-centre, cooling outward
+    const grad = g.createRadialGradient(238, 262, 10, 256, 256, 258);
+    grad.addColorStop(0, '#ffd76a');
+    grad.addColorStop(0.22, '#ff9a26');
+    grad.addColorStop(0.5, '#f2620d');
+    grad.addColorStop(0.78, '#a82c06');
     grad.addColorStop(1, '#571a06');
-    g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 46; i++) {
-      const a = Math.random() * Math.PI * 2, rr = 40 + Math.random() * 82;
-      g.fillStyle = 'rgba(40,12,4,0.5)';
+    g.fillStyle = grad; g.fillRect(0, 0, 512, 512);
+    // convection streaks: broad darker and brighter sweeps in the melt
+    for (let i = 0; i < 26; i++) {
+      const a = R() * Math.PI * 2, rr = 30 + R() * 190;
+      g.fillStyle = R() < 0.5 ? 'rgba(120,30,4,0.13)' : 'rgba(255,190,80,0.10)';
       g.beginPath();
-      g.ellipse(128 + Math.cos(a) * rr, 128 + Math.sin(a) * rr,
-        3 + Math.random() * 9, 2 + Math.random() * 6, a, 0, 6.3);
+      g.ellipse(256 + Math.cos(a) * rr, 256 + Math.sin(a) * rr,
+        16 + R() * 42, 4 + R() * 8, a + 1.2, 0, 6.3);
+      g.fill();
+    }
+    // crust plates: a jittered grid, each cell inset toward its own
+    // centroid — the gaps between plates form the glowing crack net.
+    const N = 9, cell = 512 / N, pts = [];
+    for (let j = 0; j <= N; j++) {
+      pts.push([]);
+      for (let i = 0; i <= N; i++) {
+        const edge = i === 0 || j === 0 || i === N || j === N;
+        pts[j].push([i * cell + (edge ? 0 : (R() - 0.5) * cell * 0.95),
+                     j * cell + (edge ? 0 : (R() - 0.5) * cell * 0.95)]);
+      }
+    }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const cs = [pts[j][i], pts[j][i + 1], pts[j + 1][i + 1], pts[j + 1][i]];
+      const cx = (cs[0][0] + cs[2][0]) / 2, cy = (cs[0][1] + cs[2][1]) / 2;
+      const dPool = Math.hypot(cx - 238, cy - 262) / 300;   // 0 at the pool
+      if (dPool < 0.45 && R() < 0.38) continue;             // open melt windows
+      const inset = 0.05 + R() * 0.07 + Math.max(0, 0.5 - dPool) * 0.16;
+      const hot = R() < 0.13;                               // thin hot crust
+      g.fillStyle = hot
+        ? `hsl(${10 + R() * 10}, 58%, ${13 + R() * 8}%)`
+        : `hsl(${16 + R() * 14}, ${26 + R() * 16}%, ${5 + R() * 7}%)`;
+      g.beginPath();
+      cs.forEach(([x, y], k) => {
+        const px = x + (cx - x) * inset, py = y + (cy - y) * inset;
+        if (k === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      });
+      g.closePath(); g.fill();
+    }
+    // the hottest cracks get a bright core along the grid seams —
+    // drawn as broken dashes, never one ruled line end to end.
+    g.lineCap = 'round';
+    function seam(x0, y0, x1, y1) {
+      if (R() >= 0.42) return;
+      g.strokeStyle = `rgba(255,${170 + R() * 60 | 0},60,${0.35 + R() * 0.4})`;
+      g.lineWidth = 1.6 + R() * 2.2;
+      let t = R() * 0.2;
+      while (t < 0.92) {
+        const t2 = Math.min(0.98, t + 0.18 + R() * 0.3);
+        g.beginPath();
+        g.moveTo(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+        g.lineTo(x0 + (x1 - x0) * t2, y0 + (y1 - y0) * t2);
+        g.stroke();
+        t = t2 + 0.08 + R() * 0.22;
+      }
+    }
+    for (let j = 0; j <= N; j++) for (let i = 0; i < N; i++) {
+      const [x0, y0] = pts[j][i];
+      if (i < N) seam(x0, y0, pts[j][i + 1][0], pts[j][i + 1][1]);
+      if (j < N) seam(x0, y0, pts[j + 1][i][0], pts[j + 1][i][1]);
+    }
+    // skylights: small intense upwellings punched through the crust
+    for (let i = 0; i < 3; i++) {
+      const sx = 150 + R() * 210, sy = 150 + R() * 210, sr = 13 + R() * 15;
+      const sg = g.createRadialGradient(sx, sy, 1, sx, sy, sr);
+      sg.addColorStop(0, 'rgba(255,246,200,0.95)');
+      sg.addColorStop(0.4, 'rgba(255,190,70,0.75)');
+      sg.addColorStop(1, 'rgba(255,140,30,0)');
+      g.fillStyle = sg;
+      g.beginPath(); g.arc(sx, sy, sr, 0, 6.3); g.fill();
+    }
+    // a ragged dark rim, so the shoreline is crust, not a ruled circle
+    for (let i = 0; i < 90; i++) {
+      const a = R() * Math.PI * 2, rr = 240 + R() * 16;
+      g.fillStyle = `hsl(${14 + R() * 12}, 30%, ${4 + R() * 6}%)`;
+      g.beginPath();
+      g.ellipse(256 + Math.cos(a) * rr, 256 + Math.sin(a) * rr,
+        7 + R() * 15, 5 + R() * 9, a, 0, 6.3);
       g.fill();
     }
   }
-  const lava = new THREE.Mesh(new THREE.CircleGeometry(150, 36),
+  const lavaGeo = new THREE.CircleGeometry(150, 48);
+  { // break the perfect circle: jitter the rim vertices radially
+    const pos = lavaGeo.attributes.position;
+    for (let i = 1; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), r = Math.hypot(x, y);
+      if (r > 1) {
+        const f = 1 + (Math.random() - 0.5) * 0.10;
+        pos.setXY(i, x * f, y * f);
+      }
+    }
+  }
+  const lava = new THREE.Mesh(lavaGeo,
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(lavaCanvas), fog: false }));
   lava.rotation.x = -Math.PI / 2; lava.position.copy(WORLD.lake).y += 2;
   scene.add(lava);
